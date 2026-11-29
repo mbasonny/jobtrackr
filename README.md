@@ -135,10 +135,12 @@ Arrêt et nettoyage : `docker compose down -v`.
 docker compose up -d postgres
 
 # 2. Backend sur http://localhost:8101 — profil dev : clé JWT factice et données de démo
+#    (terminal 1, depuis la racine du dépôt)
 cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 
 # 3. Frontend sur http://localhost:4301 — /api relayé vers :8101 (proxy.conf.json)
+#    (terminal 2, depuis la racine du dépôt)
 cd frontend
 npm ci
 npm start
@@ -149,10 +151,10 @@ npm start
 ```bash
 # Backend : 28 tests unitaires et web (surefire) + 8 tests d'intégration Testcontainers (failsafe)
 # Docker doit être démarré (PostgreSQL éphémère). Rapport JaCoCo : backend/target/site/jacoco
-cd backend && ./mvnw verify
+(cd backend && ./mvnw verify)
 
 # Frontend : 24 tests Jasmine/Karma en Chrome headless (définir CHROME_BIN si besoin)
-cd frontend && npm run test:ci
+(cd frontend && npm ci && npm run test:ci)
 ```
 
 | Niveau | Classes |
@@ -271,16 +273,17 @@ docker compose up --build
 **Dev mode (hot reload)**
 
 ```bash
-docker compose up -d postgres                                   # database on :55101
-cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API on :8101 (fake dev JWT key + demo data)
-cd frontend && npm ci && npm start                              # SPA on :4301, /api proxied to :8101
+# run each line from the repository root; lines 2 and 3 in separate terminals
+docker compose up -d postgres                                     # database on :55101
+(cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev)   # API on :8101 (fake dev JWT key + demo data)
+(cd frontend && npm ci && npm start)                              # SPA on :4301, /api proxied to :8101
 ```
 
 ### Tests
 
 ```bash
-cd backend && ./mvnw verify      # 28 unit + web-layer tests, 8 Testcontainers integration tests (Docker required)
-cd frontend && npm run test:ci   # 24 Jasmine/Karma tests in headless Chrome
+(cd backend && ./mvnw verify)                  # 28 unit + web-layer tests, 8 Testcontainers integration tests (Docker required)
+(cd frontend && npm ci && npm run test:ci)     # 24 Jasmine/Karma tests in headless Chrome
 ```
 
 ### Configuration

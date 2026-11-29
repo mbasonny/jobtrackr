@@ -14,8 +14,8 @@ Merci de votre intérêt ! / Thanks for your interest!
    `feat(frontend): ajoute le tri par date`, `fix(backend): corrige le filtre par statut`.
 5. **Lancez tous les tests avant d'ouvrir une Pull Request** :
    ```bash
-   cd backend && ./mvnw verify          # unitaires + web + intégration (Docker requis pour Testcontainers)
-   cd frontend && npm run test:ci && npm run build
+   (cd backend && ./mvnw verify)                     # unitaires + web + intégration (Docker requis pour Testcontainers)
+   (cd frontend && npm run test:ci && npm run build)
    ```
 6. Ouvrez une Pull Request vers `main` en décrivant le *pourquoi* du changement, avec captures d'écran pour l'interface.
    La CI GitHub Actions doit être verte.
