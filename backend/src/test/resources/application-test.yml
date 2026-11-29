@@ -1,0 +1,7 @@
+jwt:
+  # Clé factice réservée aux tests
+  secret: dGVzdC1vbmx5LWp3dC1zZWNyZXQtZm9yLWpvYnRyYWNrci1pbnRlZ3JhdGlvbi10ZXN0cw==
+  expiration-ms: 3600000
+jobtrackr:
+  demo:
+    seed: false
