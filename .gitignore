@@ -1,13 +1,32 @@
-# Backend
-backend/target/
+# Java / Maven
+target/
 *.class
+.mvn/wrapper/maven-wrapper.jar
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
-frontend/.angular/
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+out-tsc/
 
-# Divers
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+
+# Environment
 .env
+.env.*
+!.env.example
+
+# Misc
 .DS_Store
 *.log
+HELP.md
