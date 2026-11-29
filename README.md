@@ -1,130 +1,304 @@
-# JobTrackr
+<p align="center">
+  <img src="docs/logo.svg" alt="JobTrackr" width="180">
+</p>
 
-Suivi de candidatures — projet personnel de remise à niveau technique:  Java/Spring Boot, Angular, TDD, Clean Code, Docker, CI/CD et déploiement AWS.
+<h1 align="center">JobTrackr</h1>
 
-## Stack
+<p align="center">
+  <strong>Suivi de candidatures full stack · Full stack job-application tracker</strong><br>
+  Java 21 · Spring Boot 4 · Angular 18 · PostgreSQL · Testcontainers · Prometheus / Grafana · Docker · AWS
+</p>
 
-| Couche | Technologies |
+<p align="center">
+  <a href="#fr">Français</a> · <a href="#en">English</a>
+</p>
+
+![Page d'accueil JobTrackr](docs/screenshot.png)
+
+---
+
+<a id="fr"></a>
+## FR
+
+**JobTrackr** est une application web full stack pour suivre sa recherche d'emploi : on s'inscrit, on enregistre chaque candidature (entreprise, poste, lien de l'offre, notes, date d'envoi), on la fait évoluer de *Postulé* à *Entretien*, *Refusé* ou *Offre*, et un tableau de bord montre en temps réel où en est le pipeline. Le projet sert aussi de vitrine de pratiques d'ingénierie : TDD, découpage par fonctionnalité, DTO + MapStruct, tests d'intégration sur un vrai PostgreSQL (Testcontainers), observabilité Prometheus/Grafana, CI GitHub Actions et déploiement AWS.
+
+![Tableau de bord](docs/screenshot-app.png)
+
+### Fonctionnalités
+
+| Fonctionnalité | Détail |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.1, Spring Data JPA/Hibernate, Spring Security, JWT, PostgreSQL |
-| Mapping | MapStruct (génération de mappers à la compilation) |
-| Frontend | Angular 18 (standalone), TypeScript, RxJS |
-| Tests | JUnit 5, Mockito, Testcontainers, Jasmine/Karma |
-| Observabilité | Spring Boot Actuator, Micrometer, Prometheus, Grafana |
-| Infra | Docker, Docker Compose, GitHub Actions, AWS (EC2, RDS, Parameter Store) |
+| Authentification JWT | Inscription / connexion, mots de passe BCrypt, jeton signé HMAC ; côté Angular : garde de route, intercepteur HTTP (ajout du `Bearer`, déconnexion automatique sur 401) |
+| CRUD des candidatures | Création, détail, modification partielle, suppression ; chaque utilisateur ne voit que ses données |
+| Filtres | Par statut (Postulé, Entretien, Refusé, Offre) et recherche plein texte (entreprise / poste) avec debounce RxJS |
+| Tableau de bord | Compteurs par statut, taux de réponse, barre de pipeline, dernières candidatures |
+| Validation & erreurs | Bean Validation, réponses d'erreur JSON homogènes (`status`, `message`, `fieldErrors`) |
+| Documentation API | OpenAPI 3 / Swagger UI (springdoc) avec schéma d'authentification Bearer |
+| Observabilité | Actuator + Micrometer sur un **port de gestion séparé**, métriques métier (`jobtrackr_applications_new_total`, changements de statut), Prometheus + tableau de bord Grafana provisionné |
+| Démo prête à l'emploi | Compte de démonstration et 12 candidatures **fictives** créés au démarrage (désactivable) |
+| Livraison | Images Docker multi-étapes, CI GitHub Actions, pipeline CD manuel vers AWS (ECR, EC2, RDS, Parameter Store) |
 
-## Fonctionnalités
+### Architecture
 
-- Inscription / connexion avec authentification par JWT
-- Créer, lister (avec filtre par statut), modifier et supprimer une candidature
-- Tableau de bord avec le nombre de candidatures par statut (Postulé, Entretien, Refusé, Offre)
+```mermaid
+flowchart LR
+    U[Navigateur] -->|HTTP :4301| N[nginx<br/>SPA Angular 18]
+    N -->|/api/* reverse proxy| B[API Spring Boot 4<br/>:8101]
+    B -->|JPA / Hibernate<br/>Flyway| P[(PostgreSQL 16)]
+    B -. Actuator :8102 .-> PR[Prometheus]
+    PR --> G[Grafana]
+```
 
-## Lancer le projet en local
+```
+backend/src/main/java/com/jobtrackr
+├── auth/          inscription, connexion, JWT, Spring Security (controller, service, security, dto)
+├── application/   candidatures : entité, repository, service, contrôleur REST, DTO, mapper MapStruct
+├── common/        ApiError, exceptions métier, GlobalExceptionHandler (@RestControllerAdvice)
+├── config/        OpenAPI
+└── demo/          DemoDataSeeder (données fictives, activé par propriété)
+```
 
-Prérequis : Docker et Docker Compose installés.
+- **Backend** organisé par fonctionnalité, injection par constructeur uniquement, entités JPA jamais exposées (DTO `record` + MapStruct), schéma versionné par Flyway (`ddl-auto: validate`).
+- **Frontend** Angular 18 en composants *standalone*, *signals*, nouveau control flow (`@if`, `@for`), formulaires réactifs, routes chargées à la demande.
+- **Production** : nginx sert la SPA et relaie `/api` vers le backend (même origine, pas de CORS) ; Actuator n'est pas publié hors du réseau Docker.
+
+### Stack technique
+
+| Couche | Technologies | Versions |
+|---|---|---|
+| Langage / runtime | Java (Eclipse Temurin) | 21 |
+| Framework backend | Spring Boot (Web MVC, Data JPA, Validation, Security, Actuator) | 4.1.1 |
+| Sécurité | Spring Security + JWT (jjwt) | 7.x / 0.12.6 |
+| Persistance | Hibernate, PostgreSQL, Flyway | 7.x / 16 / 12.x |
+| Mapping | MapStruct (+ Lombok) | 1.6.3 |
+| Documentation API | springdoc-openapi (Swagger UI) | 3.1.1 |
+| Frontend | Angular (standalone, signals), RxJS, TypeScript | 18.2 / 7.8 / 5.5 |
+| Tests backend | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo | 2.0.5 (Testcontainers) |
+| Tests frontend | Jasmine, Karma (Chrome headless) | 5.x / 6.4 |
+| Observabilité | Micrometer, Prometheus, Grafana | 3.0 / 11.4 |
+| Infra | Docker, Docker Compose, nginx, GitHub Actions, AWS (ECR, EC2, RDS, SSM) | — |
+
+### Structure du dépôt
+
+```
+jobtrackr/
+├── backend/                 API Spring Boot (Maven wrapper, Dockerfile multi-étapes)
+├── frontend/                SPA Angular (Dockerfile Node -> nginx, nginx.conf, proxy de dev)
+├── monitoring/              configuration Prometheus, provisioning Grafana, tableau de bord JSON
+├── deploy/                  compose de production (EC2 + RDS) et lecture des paramètres SSM
+├── docs/                    logo et captures d'écran
+├── .github/workflows/       ci.yml (build + tests) et cd.yml (déploiement AWS, manuel)
+├── docker-compose.yml       pile locale complète
+└── .env.example             variables configurables
+```
+
+### Prérequis
+
+- **Docker** 24+ et **Docker Compose** v2 (seuls prérequis pour lancer la démo)
+- Pour le mode développement : **JDK 21**, **Node.js 20 ou 22** (npm 10+), Google Chrome / Chromium pour les tests frontend
+
+### Lancer en local
+
+#### Option 1 — Docker Compose (pile complète)
 
 ```bash
-git clone <url-du-depot>
+git clone https://github.com/mbasonny/jobtrackr.git
 cd jobtrackr
 docker compose up --build
 ```
 
-- Frontend : http://localhost:4200
-- API : http://localhost:8080/api
-- Documentation Swagger : http://localhost:8080/swagger-ui.html
-- Santé et métriques : http://localhost:8081/actuator/health
-- Tableaux de bord Grafana : http://localhost:3000 (identifiants par défaut `admin` / `admin`, à changer avant tout usage au-delà du local)
-- Prometheus : http://localhost:9090
+| Service | URL |
+|---|---|
+| Application (landing page + SPA) | http://localhost:4301 |
+| API REST | http://localhost:8101/api |
+| Swagger UI | http://localhost:8101/swagger-ui.html (ou via http://localhost:4301/swagger-ui.html) |
+| PostgreSQL | `localhost:55101` (base/utilisateur/mot de passe : `jobtrackr`) |
 
-Aucune autre configuration n'est nécessaire : le mot de passe de base de données par défaut convient pour un usage local (voir `docker-compose.yml` pour le changer).
+**Compte de démonstration** : `demo@jobtrackr.dev` / `Demo1234!` — ou bouton « Essayer la démo en un clic » sur la page d'accueil.
 
-## Observabilité
+Avec l'observabilité (Prometheus http://localhost:9101, Grafana http://localhost:3101, `admin` / `admin` en local) :
 
-Le backend expose ses métriques via Spring Boot Actuator et Micrometer, au format Prometheus (`/actuator/prometheus`). Le `docker-compose.yml` lance Prometheus (qui scrute ce endpoint toutes les 15 secondes) et Grafana (avec la source de données Prometheus déjà configurée automatiquement).
-
-Une fois les conteneurs démarrés, dans Grafana : Menu → Dashboards → New → Import, et utiliser le tableau de bord communautaire **JVM (Micrometer)**, identifiant `4701` sur grafana.com — il affiche l'utilisation mémoire, les threads, le temps de réponse HTTP et le taux de requêtes par endpoint sans configuration supplémentaire.
-
-Le endpoint `/actuator/*` tourne sur un port séparé (`8081`) du port applicatif (`8080`), une pratique courante pour pouvoir le fermer au public sans toucher à l'API elle-même. Pour un déploiement réel, ce port ne devrait pas être publié sur l'hôte — seul Prometheus, sur le réseau Docker interne, doit pouvoir l'atteindre.
-
-## Lancer en développement, sans Docker
-
-**Backend**
 ```bash
-cd backend
-# démarrer un PostgreSQL local, ou lancer seulement le service postgres du compose :
-docker compose up postgres -d
-mvn spring-boot:run
+docker compose --profile monitoring up --build
 ```
 
-**Frontend**
+Le tableau de bord Grafana « JobTrackr — Vue d'ensemble » est provisionné automatiquement (requêtes/s, latence p95, erreurs 5xx, candidatures créées, changements de statut, heap JVM).
+
+Arrêt et nettoyage : `docker compose down -v`.
+
+> Si votre version de Docker Compose plante pendant le build (bug « bake » de certaines versions 2.40), relancez avec `COMPOSE_BAKE=false docker compose up --build`.
+
+#### Option 2 — Mode développement (rechargement à chaud)
+
 ```bash
+# 1. Base de données seule (port 55101)
+docker compose up -d postgres
+
+# 2. Backend sur http://localhost:8101 — profil dev : clé JWT factice et données de démo
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+# 3. Frontend sur http://localhost:4301 — /api relayé vers :8101 (proxy.conf.json)
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
-## Lancer les tests
+### Tests
 
 ```bash
-# Backend : tests unitaires + intégration (Testcontainers démarre un PostgreSQL éphémère,
-# Docker doit être lancé)
-cd backend
-mvn verify
+# Backend : 28 tests unitaires et web (surefire) + 8 tests d'intégration Testcontainers (failsafe)
+# Docker doit être démarré (PostgreSQL éphémère). Rapport JaCoCo : backend/target/site/jacoco
+cd backend && ./mvnw verify
 
-# Frontend
-cd frontend
-npm test
+# Frontend : 24 tests Jasmine/Karma en Chrome headless (définir CHROME_BIN si besoin)
+cd frontend && npm run test:ci
 ```
 
-## Structure du dépôt
-
-```
-jobtrackr/
-├── backend/     API Spring Boot (voir backend/src/main/java/com/jobtrackr)
-├── frontend/    Application Angular (voir frontend/src/app)
-├── docker-compose.yml
-└── .github/workflows/   CI (tests) et CD (build + déploiement AWS)
-```
-
-## Déploiement AWS
-
-Le pipeline `.github/workflows/cd.yml` construit les images Docker, les pousse vers Amazon ECR, puis se connecte en SSH à une instance EC2 pour relancer `docker compose`.
-
-Infrastructure minimale nécessaire côté AWS, avant le premier déploiement :
-
-1. **RDS PostgreSQL** (`db.t3.micro`) — groupe de sécurité limité au groupe de sécurité de l'instance EC2 sur le port 5432.
-2. **EC2** (`t3.micro`, Amazon Linux 2023) avec Docker et Docker Compose installés, groupe de sécurité ouvrant les ports 80/443 au public et 22 restreint à une IP de confiance.
-3. **Secrets GitHub Actions** à configurer (Settings → Secrets and variables → Actions) : `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `EC2_HOST`, `EC2_SSH_KEY`.
-4. Les secrets applicatifs (mot de passe base de données, `JWT_SECRET`) sont stockés dans **AWS Systems Manager Parameter Store** plutôt qu'en clair sur l'instance.
-
-## Compétences démontrées
-
-| Compétence | Où c'est démontré |
+| Niveau | Classes |
 |---|---|
-| Injection de dépendances | Constructeur uniquement dans tous les services (`ApplicationService`, `AuthService`...), jamais de champ `@Autowired` |
-| TDD | `ApplicationServiceTest` écrit avant l'implémentation finale du service ; historique Git des commits `test:` puis `feat:` |
-| Clean Code / SOLID | Découpage par fonctionnalité (`auth/`, `application/`), DTOs séparés des entités JPA, une responsabilité par classe |
-| Java 21 / Spring Boot 4.1.1 | Backend complet : sécurité, persistance, API REST |
-| Angular | Frontend complet : formulaires réactifs, garde de route, intercepteur HTTP, signals |
-| Tests d'intégration réalistes | Testcontainers avec un vrai PostgreSQL plutôt qu'une base en mémoire |
-| Mapping DTO/entité | MapStruct — génération à la compilation, aucun mapping manuel |
-| Surveillance applicative | Actuator + Micrometer + Prometheus + Grafana, port de gestion séparé |
-| CI/CD | `.github/workflows/ci.yml` (tests) et `cd.yml` (déploiement automatisé) |
-| Docker | Images multi-étapes pour le backend (Maven → JRE) et le frontend (Node → nginx) |
-| AWS | EC2, RDS, Parameter Store — en lien avec la certification AWS Developer Associate en préparation |
+| Unitaires (JUnit 5 + Mockito + AssertJ) | `ApplicationServiceTest`, `AuthServiceTest`, `JwtServiceTest` |
+| Couche web (`@WebMvcTest` + MockMvc + Spring Security) | `ApplicationControllerTest`, `AuthControllerTest` |
+| Persistance (`@DataJpaTest` + Testcontainers PostgreSQL + Flyway) | `ApplicationRepositoryIT` |
+| Bout en bout API (`@SpringBootTest` + Testcontainers) | `JobtrackrApiIT` |
+| Frontend | services (`AuthService`, `ApplicationService`), gardes, intercepteur, composants (landing, connexion, tableau de bord, liste) |
 
-## Pistes d'amélioration (si je continue ce projet)
+### Configuration
 
-- Migrations de schéma versionnées avec Flyway plutôt que `ddl-auto: update`
-- Pagination sur la liste des candidatures
-- Rôle ADMIN avec vue d'ensemble multi-utilisateurs
+| Variable | Défaut | Description |
+|---|---|---|
+| `SERVER_PORT` | `8101` | Port HTTP de l'API |
+| `MANAGEMENT_PORT` | *(même port)* / `8102` en Docker | Port Actuator (santé, métriques Prometheus) |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | `localhost` / `55101` / `jobtrackr` | Connexion PostgreSQL |
+| `DB_USER` / `DB_PASSWORD` | `jobtrackr` / `jobtrackr` | Identifiants PostgreSQL (valeurs locales) |
+| `JWT_SECRET` | *(aucun ; clé factice en profil dev et en compose local)* | Clé HMAC Base64, 256 bits minimum (`openssl rand -base64 48`) |
+| `JWT_EXPIRATION_MS` | `7200000` | Durée de validité du jeton (2 h) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4301` | Origines autorisées (appel direct de l'API) |
+| `DEMO_SEED` | `false` (`true` en dev et compose) | Crée le compte et les données de démonstration |
+| `DEMO_EMAIL` / `DEMO_PASSWORD` | `demo@jobtrackr.dev` / `Demo1234!` | Compte de démonstration |
+| `FRONTEND_PORT` / `BACKEND_PORT` / `DB_HOST_PORT` | `4301` / `8101` / `55101` | Ports publiés par Docker Compose |
+| `PROMETHEUS_PORT` / `GRAFANA_PORT` | `9101` / `3101` | Ports du profil `monitoring` |
 
-## Note technique — Spring Boot 4 et Jackson 3
+Copiez `.env.example` en `.env` pour surcharger ces valeurs. Aucun secret réel n'est versionné.
 
-Spring Boot 4 fait cohabiter Jackson 2 (`com.fasterxml.jackson`) et Jackson 3 (`tools.jackson`) sur le classpath pendant la période de transition de l'écosystème. Pour éviter toute ambiguïté :
+### Aperçu de l'API
 
-- le JWT est signé avec `jjwt-gson` plutôt que `jjwt-jackson`, donc totalement indépendant de la version de Jackson utilisée par Spring ;
-- les tests d'intégration construisent leurs corps de requête JSON avec des text blocks Java plutôt qu'un `ObjectMapper` injecté.
+Documentation interactive : **Swagger UI** `http://localhost:8101/swagger-ui.html` · spécification OpenAPI `http://localhost:8101/v3/api-docs`.
 
-Si une dépendance tierce ajoutée plus tard exige explicitement Jackson 2 (comme springdoc-openapi au moment de l'écriture de ce projet), c'est normal pendant cette phase de transition — Spring Boot gère les deux versions en parallèle.
+| Méthode | Route | Description | Auth |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Créer un compte, renvoie un JWT | — |
+| `POST` | `/api/auth/login` | Se connecter, renvoie un JWT | — |
+| `GET` | `/api/auth/me` | Profil de l'utilisateur connecté | Bearer |
+| `GET` | `/api/applications?status=&q=` | Lister (filtre statut, recherche) | Bearer |
+| `POST` | `/api/applications` | Créer (statut `POSTULE`) | Bearer |
+| `GET` | `/api/applications/{id}` | Détail | Bearer |
+| `PUT` | `/api/applications/{id}` | Mise à jour partielle (champs non nuls) | Bearer |
+| `DELETE` | `/api/applications/{id}` | Supprimer | Bearer |
+| `GET` | `/api/applications/stats` | Compteurs par statut | Bearer |
+| `GET` | `/actuator/health`, `/actuator/prometheus` | Santé, métriques (port de gestion) | — |
 
+```bash
+TOKEN=$(curl -s -X POST localhost:8101/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"demo@jobtrackr.dev","password":"Demo1234!"}' | jq -r .token)
+curl -s localhost:8101/api/applications/stats -H "Authorization: Bearer $TOKEN"
+# {"postule":5,"entretien":3,"refuse":3,"offre":1,"total":12}
+```
+
+### Déploiement AWS
+
+Le workflow manuel `.github/workflows/cd.yml` construit les images, les pousse vers **Amazon ECR**, puis redémarre la pile sur une instance **EC2** reliée à **Amazon RDS PostgreSQL**, les secrets étant lus dans **SSM Parameter Store**. Procédure et prérequis : [`deploy/README.md`](deploy/README.md).
+
+### Contribuer
+
+Les contributions sont les bienvenues : forkez, créez une branche `feat/…` ou `fix/…`, utilisez les Conventional Commits et lancez tous les tests avant la Pull Request. Détails : [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Licence
+
+[MIT](LICENSE) © 2026 Sonny MBA. Toutes les entreprises et personnes des données de démonstration sont fictives.
+
+---
+
+<a id="en"></a>
+## EN
+
+**JobTrackr** is a full stack web application for running a job search: sign up, record every application (company, position, job-posting link, notes, date sent), move it from *Applied* to *Interview*, *Rejected* or *Offer*, and watch a live dashboard of your pipeline. It doubles as an engineering showcase: test-driven development, feature-based packaging, DTOs + MapStruct, integration tests against a real PostgreSQL (Testcontainers), Prometheus/Grafana observability, GitHub Actions CI and AWS deployment.
+
+### Features
+
+- **JWT authentication** — sign-up/login, BCrypt passwords, HMAC-signed tokens; Angular route guards and an HTTP interceptor (adds the `Bearer` header, logs out on 401).
+- **Application CRUD** — create, read, partial update, delete; strict per-user data isolation.
+- **Filters** — by status (Applied, Interview, Rejected, Offer) and debounced full-text search (company / position).
+- **Dashboard** — per-status counters, response rate, pipeline bar, latest applications.
+- **Validation & errors** — Bean Validation and consistent JSON error bodies (`status`, `message`, `fieldErrors`).
+- **API docs** — OpenAPI 3 / Swagger UI with a Bearer security scheme.
+- **Observability** — Actuator + Micrometer on a **separate management port**, business metrics, Prometheus and a provisioned Grafana dashboard.
+- **Ready-to-run demo** — a demo account and 12 **fictional** applications seeded at startup (can be turned off).
+- **Delivery** — multi-stage Docker images, GitHub Actions CI, manual CD pipeline to AWS (ECR, EC2, RDS, Parameter Store).
+
+### Architecture
+
+A feature-packaged Spring Boot 4 API on PostgreSQL (Flyway migrations, `ddl-auto: validate`) and a standalone Angular 18 SPA served by nginx, which reverse-proxies `/api` to the backend (same origin, no CORS in production). Actuator metrics are exposed on an internal management port scraped by Prometheus. See the Mermaid diagram and package layout in the French section above.
+
+### Tech stack
+
+Java 21 · Spring Boot 4.1.1 (Web MVC, Data JPA, Validation, Security, Actuator) · jjwt 0.12.6 · Hibernate · PostgreSQL 16 · Flyway · MapStruct 1.6.3 · springdoc-openapi 3.1.1 · Angular 18.2 (standalone, signals) · RxJS 7.8 · JUnit 5 · Mockito · AssertJ · Testcontainers 2.0.5 · Jasmine/Karma · Micrometer · Prometheus 3.0 · Grafana 11.4 · Docker · nginx · GitHub Actions · AWS (ECR, EC2, RDS, SSM). Full table with versions in the French section.
+
+### Prerequisites
+
+- **Docker** 24+ and **Docker Compose** v2 (all you need to run the demo)
+- For dev mode: **JDK 21**, **Node.js 20 or 22** (npm 10+), Chrome/Chromium for frontend tests
+
+### Run locally
+
+**Full stack with Docker Compose**
+
+```bash
+git clone https://github.com/mbasonny/jobtrackr.git
+cd jobtrackr
+docker compose up --build
+```
+
+- App (landing page + SPA): http://localhost:4301
+- REST API: http://localhost:8101/api — Swagger UI: http://localhost:8101/swagger-ui.html
+- PostgreSQL: `localhost:55101` (db/user/password `jobtrackr`)
+- **Demo account:** `demo@jobtrackr.dev` / `Demo1234!` (or click “Essayer la démo en un clic” on the landing page)
+- Monitoring: `docker compose --profile monitoring up --build` → Prometheus http://localhost:9101, Grafana http://localhost:3101 (`admin` / `admin`, local only)
+- Stop and clean up: `docker compose down -v`
+
+> If your Docker Compose crashes while building (a “bake” bug in some 2.40 releases), run `COMPOSE_BAKE=false docker compose up --build`.
+
+**Dev mode (hot reload)**
+
+```bash
+docker compose up -d postgres                                   # database on :55101
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API on :8101 (fake dev JWT key + demo data)
+cd frontend && npm ci && npm start                              # SPA on :4301, /api proxied to :8101
+```
+
+### Tests
+
+```bash
+cd backend && ./mvnw verify      # 28 unit + web-layer tests, 8 Testcontainers integration tests (Docker required)
+cd frontend && npm run test:ci   # 24 Jasmine/Karma tests in headless Chrome
+```
+
+### Configuration
+
+All settings are environment variables with harmless local defaults (see the table in the French section and `.env.example`). `JWT_SECRET` has **no default** outside the `dev` profile and the local compose file: generate one with `openssl rand -base64 48`.
+
+### API overview
+
+Interactive docs at `http://localhost:8101/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`). Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `GET|POST /api/applications`, `GET|PUT|DELETE /api/applications/{id}`, `GET /api/applications/stats`.
+
+### AWS deployment
+
+The manual `.github/workflows/cd.yml` workflow builds and pushes images to **Amazon ECR** and restarts the stack on **EC2** backed by **Amazon RDS PostgreSQL**, with secrets read from **SSM Parameter Store**. See [`deploy/README.md`](deploy/README.md).
+
+### Contributing
+
+Fork, branch (`feat/…`, `fix/…`), use Conventional Commits, run every test suite, open a Pull Request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### License
+
+[MIT](LICENSE) © 2026 Sonny MBA. All companies and people in the demo data are fictional.
