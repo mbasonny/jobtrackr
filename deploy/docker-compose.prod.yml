@@ -1,0 +1,28 @@
+# Production sur EC2 : la base est un Amazon RDS PostgreSQL (pas de conteneur postgres),
+# les secrets viennent de AWS Systems Manager Parameter Store (voir fetch-params.sh -> .env).
+name: jobtrackr
+
+services:
+  backend:
+    image: ${ECR_REGISTRY}/jobtrackr-backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVER_PORT: 8101
+      MANAGEMENT_PORT: 8102
+      DEMO_SEED: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8102/actuator/health/readiness | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  frontend:
+    image: ${ECR_REGISTRY}/jobtrackr-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"

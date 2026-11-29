@@ -1,103 +1,84 @@
+# JobTrackr — pile complète : PostgreSQL + API Spring Boot + SPA Angular (nginx).
+# Observabilité (Prometheus + Grafana) : profil optionnel « monitoring ».
+#   docker compose up --build
+#   docker compose --profile monitoring up --build
+name: jobtrackr
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: jobtrackr-pg
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
     environment:
-      POSTGRES_DB: jobtrackr
-      POSTGRES_USER: jobtrackr
-      POSTGRES_PASSWORD: jobtrackr
+      POSTGRES_DB: ${DB_NAME:-jobtrackr}
+      POSTGRES_USER: ${DB_USER:-jobtrackr}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jobtrackr}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "${DB_HOST_PORT:-55101}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jobtrackr"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-jobtrackr} -d ${DB_NAME:-jobtrackr}"]
       interval: 5s
       timeout: 5s
-      retries: 5
-
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: jobtrackr-pgadmin
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@jobtrackr.com
-      PGADMIN_DEFAULT_PASSWORD: adminpassword
-    ports:
-      - "8082:80"
+      retries: 10
 
   backend:
     build: ./backend
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
     depends_on:
       postgres:
         condition: service_healthy
     environment:
+      SERVER_PORT: 8101
+      MANAGEMENT_PORT: 8102 # Actuator sur un port séparé, non publié (seul Prometheus y accède)
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_NAME: jobtrackr
-      DB_USER: jobtrackr
-      DB_PASSWORD: jobtrackr
-      JWT_SECRET: "IbQMGSWlUR6Zz2uVntBbjQBtpXICIwmwxAelMgFOZUl0GjUH5ah9UoV9d8uP6PBNLHwqjOYGKw3yaPG+Mcog9g=="
-      JWT_EXPIRATION_MS: 7200000
-      MANAGEMENT_PORT: 8081
+      DB_NAME: ${DB_NAME:-jobtrackr}
+      DB_USER: ${DB_USER:-jobtrackr}
+      DB_PASSWORD: ${DB_PASSWORD:-jobtrackr}
+      # Clé de démonstration locale uniquement : définir JWT_SECRET (openssl rand -base64 48) pour tout autre usage.
+      JWT_SECRET: ${JWT_SECRET:-ZGV2LW9ubHktand0LXNlY3JldC1qb2J0cmFja3ItY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24=}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-7200000}
+      DEMO_SEED: ${DEMO_SEED:-true}
+      CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-4301}
+      JAVA_OPTS: -Xmx384m -XX:+UseSerialGC
     ports:
-      - "8083:8080" # Résolution du conflit : 8083 sur votre machine -> 8080 dans le conteneur
-      - "8081:8081"
+      - "${BACKEND_PORT:-8101}:8101"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8102/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
 
   frontend:
     build: ./frontend
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
-      - "4200:80"
+      - "${FRONTEND_PORT:-4301}:80"
 
   prometheus:
     image: prom/prometheus:v3.0.1
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
+    profiles: ["monitoring"]
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${PROMETHEUS_PORT:-9101}:9090"
 
   grafana:
     image: grafana/grafana:11.4.0
-    restart: unless-stopped
-    networks:
-      - jobtrackr-network
+    profiles: ["monitoring"]
     depends_on:
       - prometheus
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
     volumes:
-      - ./monitoring/grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
-      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "${GRAFANA_PORT:-3101}:3000"
 
 volumes:
   pgdata:
-  prometheus-data:
-  grafana-data:
-
-networks:
-  jobtrackr-network:
-    external: true
