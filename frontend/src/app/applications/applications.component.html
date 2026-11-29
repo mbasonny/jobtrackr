@@ -1,0 +1,99 @@
+<div class="head">
+  <div>
+    <h1>Candidatures</h1>
+    <p class="muted">{{ items().length }} résultat{{ items().length > 1 ? 's' : '' }}</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">+ Nouvelle candidature</button>
+</div>
+
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filtrer par statut">
+    <button type="button" class="chip" [class.on]="activeStatus() === null" (click)="setStatus(null)">Toutes</button>
+    @for (st of statuses; track st) {
+      <button type="button" class="chip chip-{{ st }}" [class.on]="activeStatus() === st" (click)="setStatus(st)">
+        {{ st | statusLabel }}
+      </button>
+    }
+  </div>
+  <label class="search">
+    <span class="sr-only">Rechercher</span>
+    <input class="input" type="search" placeholder="Rechercher une entreprise ou un poste…"
+           [value]="search()" (input)="onSearch($any($event.target).value)">
+  </label>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error" role="alert">{{ error() }}</div>
+}
+
+<div class="card table-wrap">
+  @if (loading() && items().length === 0) {
+    <p class="empty">Chargement…</p>
+  } @else if (items().length === 0) {
+    <div class="empty">
+      <p><strong>Aucune candidature</strong> ne correspond à ces critères.</p>
+      <button type="button" class="btn btn-light btn-sm" (click)="openCreate()">Ajouter une candidature</button>
+    </div>
+  } @else {
+    <table>
+      <thead>
+        <tr><th>Entreprise</th><th>Poste</th><th>Envoyée le</th><th>Statut</th><th class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+        @for (a of items(); track a.id) {
+          <tr>
+            <td>
+              <div class="company">
+                <span class="avatar">{{ a.company[0] }}</span>
+                <span>
+                  <b>{{ a.company }}</b>
+                  @if (a.url) { <a class="link" [href]="a.url" target="_blank" rel="noopener">Voir l’offre ↗</a> }
+                </span>
+              </div>
+            </td>
+            <td>
+              {{ a.position }}
+              @if (a.notes) { <small class="notes" [title]="a.notes">{{ a.notes }}</small> }
+            </td>
+            <td class="nowrap">{{ a.appliedDate | date: 'd MMM y' }}</td>
+            <td>
+              <select class="status-select badge badge-{{ a.status }}" [value]="a.status"
+                      (change)="changeStatus(a, $any($event.target).value)" [attr.aria-label]="'Statut de ' + a.company">
+                @for (st of statuses; track st) {
+                  <option [value]="st" [selected]="st === a.status">{{ st | statusLabel }}</option>
+                }
+              </select>
+            </td>
+            <td class="right nowrap">
+              <button type="button" class="btn btn-light btn-sm" (click)="openEdit(a)">Modifier</button>
+              <button type="button" class="btn btn-sm del" (click)="toDelete.set(a)" [attr.aria-label]="'Supprimer ' + a.company">Supprimer</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+@if (formOpen()) {
+  <div class="backdrop" (click)="closeForm()"></div>
+  <div class="dialog card" role="dialog" aria-modal="true">
+    <app-application-form [application]="editing()" (saved)="onSaved($event)" (cancelled)="closeForm()" />
+  </div>
+}
+
+@if (toDelete(); as d) {
+  <div class="backdrop" (click)="toDelete.set(null)"></div>
+  <div class="dialog card small" role="alertdialog" aria-modal="true">
+    <h2>Supprimer cette candidature ?</h2>
+    <p>La candidature chez <b>{{ d.company }}</b> ({{ d.position }}) sera définitivement supprimée.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-light" (click)="toDelete.set(null)">Annuler</button>
+      <button type="button" class="btn btn-danger" (click)="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+}
+
+@if (toast()) {
+  <div class="toast" role="status">{{ toast() }}</div>
+}

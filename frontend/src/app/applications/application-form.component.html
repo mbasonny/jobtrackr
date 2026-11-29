@@ -1,0 +1,57 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h2>{{ isEdit ? 'Modifier la candidature' : 'Nouvelle candidature' }}</h2>
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="grid">
+    <div class="field">
+      <label for="company">Entreprise *</label>
+      <input id="company" formControlName="company" placeholder="Ex. Boréal Logiciels">
+      @if (form.controls.company.touched && form.controls.company.invalid) {
+        <span class="error">L’entreprise est requise.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="position">Poste *</label>
+      <input id="position" formControlName="position" placeholder="Ex. Développeur Java">
+      @if (form.controls.position.touched && form.controls.position.invalid) {
+        <span class="error">Le poste est requis.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="appliedDate">Date de candidature *</label>
+      <input id="appliedDate" type="date" formControlName="appliedDate" [max]="today">
+    </div>
+    @if (isEdit) {
+      <div class="field">
+        <label for="status">Statut</label>
+        <select id="status" formControlName="status">
+          @for (st of statuses; track st) {
+            <option [value]="st">{{ st | statusLabel }}</option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  <div class="field">
+    <label for="url">Lien de l’offre</label>
+    <input id="url" type="url" formControlName="url" placeholder="https://…">
+    @if (form.controls.url.touched && form.controls.url.invalid) {
+      <span class="error">L’URL doit commencer par http:// ou https://</span>
+    }
+  </div>
+  <div class="field">
+    <label for="notes">Notes</label>
+    <textarea id="notes" rows="4" formControlName="notes" placeholder="Contact, étapes, impressions…"></textarea>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-light" (click)="cancelled.emit()">Annuler</button>
+    <button type="submit" class="btn btn-dark" [disabled]="submitting()">
+      {{ submitting() ? 'Enregistrement…' : (isEdit ? 'Enregistrer' : 'Ajouter') }}
+    </button>
+  </div>
+</form>

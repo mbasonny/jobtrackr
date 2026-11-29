@@ -1,0 +1,46 @@
+<aside class="side">
+  <a routerLink="/"><jt-logo [size]="36" [inverse]="true" /></a>
+  <div>
+    <h2>Votre recherche d’emploi, enfin organisée.</h2>
+    <p>Créez votre compte en quelques secondes et commencez à suivre vos candidatures.</p>
+  </div>
+  <small>© Sonny MBA · Démo open source</small>
+</aside>
+
+<main class="panel">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h1>Créer un compte</h1>
+    <p class="muted">Gratuit, sans carte de crédit.</p>
+
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="field">
+      <label for="fullName">Nom complet</label>
+      <input id="fullName" type="text" formControlName="fullName" autocomplete="name">
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <span class="error">Le nom complet est requis.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="email">Courriel</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email">
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <span class="error">Saisissez une adresse courriel valide.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password">
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <span class="error">Au moins 8 caractères.</span>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-dark full" [disabled]="submitting()">
+      {{ submitting() ? 'Création…' : 'Créer mon compte' }}
+    </button>
+    <p class="alt">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
+  </form>
+</main>

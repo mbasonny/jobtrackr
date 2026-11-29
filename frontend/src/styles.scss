@@ -1,1 +1,88 @@
-/* You can add global styles to this file, and also import other style files */
+/* JobTrackr — design tokens et styles globaux */
+:root {
+  --jt-ink: #0b2526;
+  --jt-teal-900: #0b3b3c;
+  --jt-teal-700: #11605f;
+  --jt-teal-500: #14a39a;
+  --jt-mint: #5eead4;
+  --jt-amber: #f5a524;
+  --jt-amber-dark: #c47c00;
+  --jt-paper: #f6f4ee;
+  --jt-surface: #ffffff;
+  --jt-line: #e4e1d8;
+  --jt-muted: #5f6b6b;
+
+  --jt-postule: #3b82f6;
+  --jt-entretien: #f5a524;
+  --jt-refuse: #e11d48;
+  --jt-offre: #10b981;
+
+  --jt-radius: 14px;
+  --jt-shadow: 0 1px 2px rgba(11, 37, 38, .06), 0 8px 24px rgba(11, 37, 38, .08);
+  --jt-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --jt-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: var(--jt-font);
+  color: var(--jt-ink);
+  background: var(--jt-paper);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 { font-family: var(--jt-display); line-height: 1.15; margin: 0 0 .5em; letter-spacing: -0.01em; }
+a { color: var(--jt-teal-700); }
+img, svg { max-width: 100%; }
+
+.container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* Boutons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .7rem 1.2rem; border-radius: 10px; border: 1px solid transparent;
+  font: 600 .95rem/1 var(--jt-font); cursor: pointer; text-decoration: none;
+  transition: transform .12s ease, background .15s ease, box-shadow .15s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--jt-amber); color: var(--jt-ink); box-shadow: 0 6px 18px rgba(245, 165, 36, .35); }
+.btn-primary:hover:not(:disabled) { background: #ffb53d; }
+.btn-dark { background: var(--jt-teal-900); color: #fff; }
+.btn-dark:hover:not(:disabled) { background: var(--jt-teal-700); }
+.btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+.btn-light { background: var(--jt-surface); color: var(--jt-ink); border-color: var(--jt-line); }
+.btn-light:hover:not(:disabled) { border-color: var(--jt-teal-500); }
+.btn-danger { background: var(--jt-refuse); color: #fff; }
+.btn-sm { padding: .45rem .75rem; font-size: .85rem; border-radius: 8px; }
+
+/* Formulaires */
+.field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+.field label { font-weight: 600; font-size: .875rem; }
+.field input, .field select, .field textarea, .input {
+  width: 100%; padding: .7rem .85rem; border: 1px solid var(--jt-line); border-radius: 10px;
+  font: 400 .95rem var(--jt-font); color: var(--jt-ink); background: #fff;
+}
+.field input:focus, .field select:focus, .field textarea:focus, .input:focus {
+  outline: 2px solid rgba(20, 163, 154, .35); border-color: var(--jt-teal-500);
+}
+.field .error { color: var(--jt-refuse); font-size: .8rem; }
+.alert { padding: .75rem 1rem; border-radius: 10px; font-size: .9rem; margin-bottom: 1rem; }
+.alert-error { background: #fde8ec; color: #9f1239; }
+.alert-info { background: #e6f6f4; color: var(--jt-teal-900); }
+
+.card { background: var(--jt-surface); border: 1px solid var(--jt-line); border-radius: var(--jt-radius); box-shadow: var(--jt-shadow); }
+
+/* Pastilles de statut */
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge-POSTULE { color: #1d4ed8; background: #e0ecff; }
+.badge-ENTRETIEN { color: #a15c00; background: #fff1d6; }
+.badge-REFUSE { color: #be123c; background: #ffe4ea; }
+.badge-OFFRE { color: #047857; background: #d9f7ea; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

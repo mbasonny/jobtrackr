@@ -1,0 +1,138 @@
+<header class="nav">
+  <div class="container nav-inner">
+    <a routerLink="/" aria-label="JobTrackr, accueil"><jt-logo [size]="34" [inverse]="true" /></a>
+    <nav class="nav-links" aria-label="Navigation principale">
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#technique">Sous le capot</a>
+    </nav>
+    <div class="nav-cta">
+      <a routerLink="/login" class="btn btn-sm btn-ghost">Connexion</a>
+      <a routerLink="/register" class="btn btn-sm btn-primary">Créer un compte</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">Suivi de candidatures · Java 21 · Angular 18</span>
+      <h1>Chaque candidature, suivie <span class="hl">jusqu’à l’offre.</span></h1>
+      <p class="lead">
+        JobTrackr centralise votre recherche d’emploi : envois, entretiens, refus et offres dans un tableau de bord clair.
+        Fini les tableurs éparpillés — vous savez toujours où vous en êtes et quoi relancer.
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" (click)="tryDemo()" [disabled]="loadingDemo()">
+          {{ loadingDemo() ? 'Connexion…' : 'Essayer la démo en un clic' }}
+        </button>
+        <a routerLink="/register" class="btn btn-ghost">Créer mon compte</a>
+      </div>
+      @if (demoError()) {
+        <p class="demo-error" role="alert">{{ demoError() }}</p>
+      }
+      <div class="demo-card" aria-label="Compte de démonstration">
+        <span class="demo-tag">Compte démo</span>
+        <code>{{ demo.email }}</code>
+        <span class="sep">/</span>
+        <code>{{ demo.password }}</code>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="mock card">
+        <div class="mock-head">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="mock-title">Tableau de bord</span>
+        </div>
+        <div class="mock-stats">
+          <div class="stat s-postule"><b>5</b><span>Postulé</span></div>
+          <div class="stat s-entretien"><b>3</b><span>Entretien</span></div>
+          <div class="stat s-refuse"><b>3</b><span>Refusé</span></div>
+          <div class="stat s-offre"><b>1</b><span>Offre</span></div>
+        </div>
+        <div class="mock-bar">
+          <span class="seg s-postule" style="flex: 5"></span>
+          <span class="seg s-entretien" style="flex: 3"></span>
+          <span class="seg s-refuse" style="flex: 3"></span>
+          <span class="seg s-offre" style="flex: 1"></span>
+        </div>
+        <ul class="mock-list">
+          @for (item of pipeline; track item.company) {
+            <li>
+              <span class="avatar">{{ item.company[0] }}</span>
+              <span class="who"><b>{{ item.company }}</b><small>{{ item.role }}</small></span>
+              <span class="badge badge-{{ item.status }}">{{ item.label }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="floating card">
+        <span class="badge badge-OFFRE">Offre</span>
+        <span>Maple Fintech Labs a répondu&nbsp;!</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fonctionnalites" class="features">
+  <div class="container">
+    <h2 class="section-title">Tout ce qu’il faut pour piloter votre recherche</h2>
+    <p class="section-sub">Une application full stack pensée comme un produit d’entreprise : sécurisée, testée et observable.</p>
+    <div class="feature-grid">
+      @for (f of features; track f.title) {
+        <article class="feature card">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path [attr.d]="f.icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+          </span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.text }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<section id="comment" class="steps">
+  <div class="container">
+    <h2 class="section-title">Comment ça marche</h2>
+    <ol class="step-list">
+      <li><span class="num">1</span><h3>Ajoutez une candidature</h3><p>Entreprise, poste, lien de l’offre et date : 20 secondes suffisent.</p></li>
+      <li><span class="num">2</span><h3>Faites-la avancer</h3><p>Passez-la en entretien, notez vos impressions, filtrez pour savoir qui relancer.</p></li>
+      <li><span class="num">3</span><h3>Mesurez vos progrès</h3><p>Le tableau de bord montre votre pipeline et votre taux de réponse en temps réel.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="technique" class="tech">
+  <div class="container tech-grid">
+    <div>
+      <h2>Sous le capot</h2>
+      <p>API Spring Boot 4 découpée par fonctionnalité, DTO séparés des entités avec MapStruct, schéma versionné par Flyway,
+         SPA Angular autonome servie par nginx. Images Docker multi-étapes, CI GitHub Actions et déploiement AWS (ECR, EC2, RDS).</p>
+      <a href="/swagger-ui.html" class="btn btn-light btn-sm swagger" target="_blank" rel="noopener">Documentation de l’API (Swagger)</a>
+    </div>
+    <ul class="chips">
+      <li>Java 21</li><li>Spring Boot 4</li><li>Spring Security · JWT</li><li>Spring Data JPA</li><li>MapStruct</li>
+      <li>PostgreSQL</li><li>Flyway</li><li>Angular 18</li><li>RxJS · Signals</li><li>JUnit 5 · Mockito</li>
+      <li>Testcontainers</li><li>Prometheus</li><li>Grafana</li><li>Docker</li><li>GitHub Actions</li><li>AWS EC2 · RDS</li>
+    </ul>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container cta-inner">
+    <h2>Prêt à reprendre le contrôle de votre recherche&nbsp;?</h2>
+    <div class="hero-actions">
+      <button type="button" class="btn btn-primary" (click)="tryDemo()" [disabled]="loadingDemo()">Ouvrir la démo</button>
+      <a routerLink="/register" class="btn btn-ghost">Créer un compte gratuit</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <jt-logo [size]="24" />
+    <span>© {{ year }} Sonny MBA · Projet open source sous licence MIT · Données de démonstration fictives</span>
+  </div>
+</footer>

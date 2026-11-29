@@ -7,10 +7,20 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   OFFRE: 'Offre'
 };
 
+export const STATUSES: ApplicationStatus[] = ['POSTULE', 'ENTRETIEN', 'REFUSE', 'OFFRE'];
+
 export interface AuthResponse {
   token: string;
   email: string;
   fullName: string;
+  expiresInMs?: number;
+}
+
+export interface ApiError {
+  timestamp: string;
+  status: number;
+  message: string;
+  fieldErrors?: Record<string, string>;
 }
 
 export interface RegisterPayload {
@@ -31,7 +41,9 @@ export interface JobApplication {
   url?: string;
   notes?: string;
   status: ApplicationStatus;
-  appliedDate: string; //ISO yyy-MM-dd
+  appliedDate: string; // ISO yyyy-MM-dd
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CreateApplicationPayload {

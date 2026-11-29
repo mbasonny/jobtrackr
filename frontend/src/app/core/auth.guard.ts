@@ -1,16 +1,12 @@
-import {CanActivateFn, Router} from '@angular/router';
-import {inject} from '@angular/core';
-import {AuthService} from './auth.service';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from './auth.service';
 
-
-export const authGuard: CanActivateFn = () => {
+/** Protège les routes /app : sans jeton valide, redirection vers /login avec l'URL demandée. */
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
-  const router = inject(Router);
-
-  if(auth.isAuthenticated()){
+  if (auth.isAuthenticated()) {
     return true;
   }
-
-  router.navigate(['/login']);
-  return false;
+  return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };

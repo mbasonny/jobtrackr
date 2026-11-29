@@ -1,0 +1,5 @@
+h2 { font-size: 1.3rem; margin-bottom: 1rem; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .5rem; }
+textarea { resize: vertical; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
