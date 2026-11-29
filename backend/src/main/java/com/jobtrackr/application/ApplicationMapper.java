@@ -9,11 +9,12 @@ import java.util.UUID;
 
 @Mapper(componentModel = "spring")
 public interface ApplicationMapper {
+
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userId", source = "userId")
     @Mapping(target = "company", source = "request.company")
     @Mapping(target = "position", source = "request.position")
-    @Mapping(target = "url", source = "request.url" )
+    @Mapping(target = "url", source = "request.url")
     @Mapping(target = "notes", source = "request.notes")
     @Mapping(target = "appliedDate", source = "request.appliedDate")
     @Mapping(target = "status", constant = "POSTULE")

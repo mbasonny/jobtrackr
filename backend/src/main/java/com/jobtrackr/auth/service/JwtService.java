@@ -12,38 +12,43 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.function.Function;
 
+/** Émission et vérification des jetons JWT signés HMAC-SHA (clé encodée en Base64, 256 bits minimum). */
 @Service
 public class JwtService {
+
     private final SecretKey key;
     private final long expirationMs;
 
-    public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration-ms}") long expirationMs
-    ){
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
-        this.key = Keys.hmacShaKeyFor(keyBytes);
+    public JwtService(@Value("${jwt.secret}") String secret,
+                      @Value("${jwt.expiration-ms}") long expirationMs) {
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(UserDetails userDetails){
+    public String generateToken(UserDetails userDetails) {
         Date now = new Date();
-        Date expiry = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .issuer("jobtrackr")
                 .issuedAt(now)
-                .expiration(expiry)
+                .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key)
                 .compact();
     }
 
-    public String extraUsername(String token){
+    /** @throws io.jsonwebtoken.JwtException si le jeton est mal formé, falsifié ou expiré */
+    public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails){
-        String username = extraUsername(token);
-        return username.equals(userDetails.getUsername());
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        String username = extractUsername(token);
+        Date expiration = extractClaim(token, Claims::getExpiration);
+        return username.equals(userDetails.getUsername()) && expiration.after(new Date());
+    }
+
+    public long getExpirationMs() {
+        return expirationMs;
     }
 
     private <T> T extractClaim(String token, Function<Claims, T> resolver) {
@@ -54,6 +59,4 @@ public class JwtService {
                 .getPayload();
         return resolver.apply(claims);
     }
-
-
 }

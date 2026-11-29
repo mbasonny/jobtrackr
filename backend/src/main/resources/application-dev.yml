@@ -1,0 +1,12 @@
+# Profil de développement local : PostgreSQL du docker compose sur localhost:55101, données de démo.
+jwt:
+  # Clé de DÉVELOPPEMENT uniquement (factice, publique) — ne jamais l'utiliser ailleurs qu'en local.
+  secret: ${JWT_SECRET:ZGV2LW9ubHktand0LXNlY3JldC1qb2J0cmFja3ItY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24=}
+
+jobtrackr:
+  demo:
+    seed: ${DEMO_SEED:true}
+
+logging:
+  level:
+    com.jobtrackr: DEBUG

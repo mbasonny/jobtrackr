@@ -1,4 +1,5 @@
 package com.jobtrackr.auth.service;
+
 import com.jobtrackr.auth.Role;
 import com.jobtrackr.auth.User;
 import com.jobtrackr.auth.UserRepository;
@@ -10,48 +11,54 @@ import com.jobtrackr.common.EmailAlreadyUsedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class AuthService {
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
-        log.info("Vérification de l'existance de l'adresse email");
-        if(userRepository.existsByEmail(request.email())){
-            throw new EmailAlreadyUsedException(request.email());
+        String email = normalize(request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new EmailAlreadyUsedException(email);
         }
-        log.info("Ajout du nouvel user");
-        User user = User.builder()
-                .fullName(request.fullName())
-                .email(request.email())
+        User user = userRepository.save(User.builder()
+                .fullName(request.fullName().trim())
+                .email(email)
                 .password(passwordEncoder.encode(request.password()))
                 .role(Role.USER)
-                .build();
-        userRepository.save(user);
-        log.info("Construction du jwt et retour des des informations");
-        String token = jwtService.generateToken(new CustomUserDetails(user));
-        return new AuthResponse(token, user.getEmail(), user.getFullName());
+                .build());
+        log.info("Nouveau compte créé (id={})", user.getId());
+        return toResponse(user);
     }
 
+    public AuthResponse login(LoginRequest request) {
+        String email = normalize(request.email());
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password()));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadCredentialsException("Utilisateur introuvable"));
+        return toResponse(user);
+    }
 
-    public AuthResponse login(LoginRequest request){
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
-        );
-
-        User user = userRepository.findByEmail(request.email()).orElseThrow(
-                () -> new IllegalStateException("Utilisateur introuvable")
-        );
-
+    private AuthResponse toResponse(User user) {
         String token = jwtService.generateToken(new CustomUserDetails(user));
-        return new AuthResponse(token, request.email(), request.password());
+        return new AuthResponse(token, user.getEmail(), user.getFullName(), jwtService.getExpirationMs());
+    }
+
+    private static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

@@ -8,19 +8,19 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@AllArgsConstructor
-@NoArgsConstructor
-@Setter
+@Table(name = "job_applications")
 @Getter
+@Setter
 @Builder
-@Table(name="job_applications")
+@NoArgsConstructor
+@AllArgsConstructor
 public class JobApplicationEntity {
 
     @Id
     @GeneratedValue
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(name = "user_id", nullable = false)
     private UUID userId;
 
     @Column(nullable = false)
@@ -36,20 +36,26 @@ public class JobApplicationEntity {
 
     @Enumerated(EnumType.STRING)
     @Builder.Default
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private Status status = Status.POSTULE;
 
+    @Column(name = "applied_date", nullable = false)
     private LocalDate appliedDate;
 
-    @Builder.Default
-    private Instant createdAt = Instant.now();
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
+    @Column(name = "updated_at")
     private Instant updatedAt;
 
-    @PreUpdate
-    public void onUpdate(){
-        this.updatedAt = Instant.now();
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) createdAt = Instant.now();
+        if (status == null) status = Status.POSTULE;
     }
 
-
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
 }

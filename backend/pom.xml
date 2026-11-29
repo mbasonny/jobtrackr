@@ -13,15 +13,22 @@
 
 	<groupId>com.jobtrackr</groupId>
 	<artifactId>jobtrackr</artifactId>
-	<version>0.1.0</version>
+	<version>1.0.0</version>
 	<name>jobtrackr</name>
-	<description>API de suivi de candidatures - projet portfolio</description>
+	<description>JobTrackr - API de suivi de candidatures</description>
+
+	<licenses>
+		<license>
+			<name>MIT</name>
+			<url>https://opensource.org/licenses/MIT</url>
+		</license>
+	</licenses>
 
 	<properties>
 		<java.version>21</java.version>
-		<testcontainers.version>1.21.3</testcontainers.version>
 		<jjwt.version>0.12.6</jjwt.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
+		<springdoc.version>3.1.1</springdoc.version>
 	</properties>
 
 	<dependencies>
@@ -42,7 +49,17 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
-		<!-- Surveillance : endpoints de santé/métriques + export au format Prometheus -->
+		<!-- Versionnement du schéma (Spring Boot 4 : auto-configuration dans le starter dédié) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- Observabilité : santé, métriques et export Prometheus -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
@@ -71,17 +88,6 @@
 			<version>${mapstruct.version}</version>
 		</dependency>
 
-		<!-- Versionnement du schéma de base de données -->
-		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-database-postgresql</artifactId>
-			<scope>runtime</scope>
-		</dependency>
-
 		<!-- JWT : jjwt-gson plutôt que jjwt-jackson, pour ne dépendre d'aucune
              version de Jackson (Spring Boot 4 fait cohabiter Jackson 2 et 3). -->
 		<dependency>
@@ -102,11 +108,11 @@
 			<scope>runtime</scope>
 		</dependency>
 
-		<!-- Documentation -->
+		<!-- Documentation OpenAPI / Swagger UI -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>3.1.1</version>
+			<version>${springdoc.version}</version>
 		</dependency>
 
 		<!-- Tests -->
@@ -115,22 +121,29 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>junit-jupiter</artifactId>
-			<version>${testcontainers.version}</version>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>postgresql</artifactId>
-			<version>${testcontainers.version}</version>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -160,6 +173,9 @@
 							<version>0.2.0</version>
 						</path>
 					</annotationProcessorPaths>
+					<compilerArgs>
+						<arg>-Amapstruct.unmappedTargetPolicy=ERROR</arg>
+					</compilerArgs>
 				</configuration>
 			</plugin>
 			<plugin>
@@ -174,6 +190,19 @@
 					</excludes>
 				</configuration>
 			</plugin>
+			<!-- Tests unitaires et web (*Test) : surefire ; tests d'intégration Testcontainers (*IT) : failsafe -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
@@ -184,7 +213,7 @@
 					</execution>
 					<execution>
 						<id>report</id>
-						<phase>test</phase>
+						<phase>verify</phase>
 						<goals><goal>report</goal></goals>
 					</execution>
 				</executions>

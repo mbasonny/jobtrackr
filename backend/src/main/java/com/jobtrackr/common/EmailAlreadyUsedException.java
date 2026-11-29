@@ -1,7 +1,7 @@
 package com.jobtrackr.common;
 
-public class EmailAlreadyUsedException  extends RuntimeException{
-    public EmailAlreadyUsedException(String email){
-        super("un compte existe déja avec l'adresse : " + email);
+public class EmailAlreadyUsedException extends RuntimeException {
+    public EmailAlreadyUsedException(String email) {
+        super("Un compte existe déjà avec l'adresse : " + email);
     }
 }
