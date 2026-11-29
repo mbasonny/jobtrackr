@@ -15,9 +15,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Crée un compte de démonstration et des candidatures fictives au démarrage.
@@ -93,7 +95,8 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private static JobApplicationEntity sample(User owner, String company, String position, Status status,
                                                LocalDate appliedDate, String notes) {
-        String slug = company.toLowerCase().replaceAll("[^a-z0-9]+", "-");
+        String slug = Normalizer.normalize(company, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
         return JobApplicationEntity.builder()
                 .userId(owner.getId())
                 .company(company)

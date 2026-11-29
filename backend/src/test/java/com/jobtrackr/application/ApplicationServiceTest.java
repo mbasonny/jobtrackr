@@ -50,7 +50,7 @@ class ApplicationServiceTest {
         assertThat(response.status()).isEqualTo(Status.POSTULE);
         assertThat(response.company()).isEqualTo("Boréal Logiciels");
         verify(repository).save(argThat(e -> e.getUserId().equals(userId)));
-        assertThat(meterRegistry.get("jobtrackr.applications.created").counter().count()).isEqualTo(1.0);
+        assertThat(meterRegistry.get("jobtrackr.applications.new").counter().count()).isEqualTo(1.0);
     }
 
     @Test

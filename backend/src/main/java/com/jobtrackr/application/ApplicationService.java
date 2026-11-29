@@ -28,7 +28,7 @@ public class ApplicationService {
         this.repository = repository;
         this.mapper = mapper;
         this.meterRegistry = meterRegistry;
-        this.createdCounter = Counter.builder("jobtrackr.applications.created")
+        this.createdCounter = Counter.builder("jobtrackr.applications.new")
                 .description("Nombre de candidatures créées")
                 .register(meterRegistry);
     }
